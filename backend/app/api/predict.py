@@ -13,9 +13,9 @@ from app.api.Pydantic_Schema import PredictionResponse
 from app.services.predictor import Predictor
 from app.database.database import get_db
 from app.crud import prediction as crud_prediction
-#from app.auth.dependencies import get_current_active_user
+from app.auth.dependencies import get_current_active_user
 from app.database.models import User
-#from app.middleware.rate_limit import limiter
+from app.middleware.rate_limit import limiter
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -28,10 +28,12 @@ predictor = Predictor(MODEL_PATH)
 
 
 @router.post("/predict", response_model=PredictionResponse)
+@limiter.limit("10/minute")
 async def predict_image(
+    request: Request,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
-    #current_user: User = Depends(get_current_active_user)
+    current_user: User = Depends(get_current_active_user)
 ):
     """Upload an image and get tumor prediction."""
     
@@ -67,7 +69,7 @@ async def predict_image(
         # Save prediction to database
         db_prediction = crud_prediction.create_prediction(
             db=db,
-            #user_id=current_user.id,
+            user_id=current_user.id,
             filename=safe_filename,
             file_size=file_size,
             prediction_label=result['label'],
@@ -93,13 +95,13 @@ async def predict_image(
 
 
 @router.get("/predictions")
-#@limiter.limit("30/minute")
+@limiter.limit("30/minute")
 async def get_predictions(
-    #request: Request,
+    request: Request,
     skip: int = 0,
     limit: int = 100,
     db: Session = Depends(get_db),
-    #current_user: User = Depends(get_current_active_user)
+    current_user: User = Depends(get_current_active_user)
 ):
     """Get prediction history for current user."""
     
@@ -109,12 +111,12 @@ async def get_predictions(
     if limit < 1 or limit > 100:
         raise HTTPException(status_code=400, detail="Limit must be between 1 and 100")
 
-    predictions = crud_prediction.get_all_predictions(
-        db, skip=skip, limit=limit
+    predictions = crud_prediction.get_user_predictions(
+        db,  user_id=current_user.id, skip=skip, limit=limit
     )
     return {"predictions": predictions, "total": len(predictions)}
 
-''''
+
 @router.get("/predictions/{prediction_id}")
 async def get_prediction(
     prediction_id: int,
@@ -145,4 +147,3 @@ async def get_statistics(
     stats = crud_prediction.get_statistics(db, user_id=current_user.id)
     return stats
 
-'''

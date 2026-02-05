@@ -8,7 +8,7 @@ from app.database.models import Prediction
 #creating objects i guess
 def create_prediction(
     db: Session,
-    #user_id: int,
+    user_id: int,
     filename: str,
     file_size: int,
     prediction_label: str,
@@ -18,7 +18,7 @@ def create_prediction(
 ) -> Prediction:
     """Create a new prediction record."""
     db_prediction = Prediction(
-        #user_id=user_id,
+        user_id=user_id,
         filename=filename,
         file_size=file_size,
         prediction_label=prediction_label,

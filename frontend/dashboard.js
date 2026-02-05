@@ -1,14 +1,49 @@
 // Check authentication on page load
-/*window.addEventListener('DOMContentLoaded', async () => {
-    // Not logged in, redirect to login page
-    // Verify token and get user info
+window.addEventListener('DOMContentLoaded', async () => {
+  const token = localStorage.getItem('token');
   
-})*/;
+  if (!token) {
+    // Not logged in, redirect to login page
+    window.location.href = '/index.html';
+    return;
+  }
+
+  // Verify token and get user info
+  await loadUserInfo();
+  await loadHistory();
+  await loadStatistics();
+});
 
 // Load current user information
-// Logout function
+async function loadUserInfo() {
+  const token = localStorage.getItem('token');
 
-// Prediction functionality
+  try {
+    const response = await fetch('/api/auth/me', {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    });
+
+    if (!response.ok) {
+      throw new Error('Invalid token');
+    }
+
+    const user = await response.json();
+    document.getElementById('user-email').textContent = user.email;
+
+  } catch (error) {
+    console.error('Auth error:', error);
+    logout();
+  }
+}
+
+// Logout function
+function logout() {
+  localStorage.removeItem('token');
+  window.location.href = '/index.html';
+}
+
 
 const imageInput = document.getElementById('imageInput');
 const uploadBtn = document.getElementById('uploadBtn');
@@ -23,9 +58,9 @@ uploadBtn.addEventListener('click', async (e) => {
      }
 
      const file = imageInput.files[0];
-  //const token = localStorage.getItem('token');
+     const token = localStorage.getItem('token');
 
-  // Show preview
+     // Show preview
      previewDiv.innerHTML = `<img src="${URL.createObjectURL(file)}" alt="Preview" />`;
      resultDiv.innerHTML = '<p class="loading">Analyzing image...</p>';
 
@@ -35,22 +70,20 @@ uploadBtn.addEventListener('click', async (e) => {
      try {
           const response = await fetch('/api/predict', {
                method: 'POST',
-               /*
                headers: {
                     'Authorization': `Bearer ${token}`  // ← Send token with request
                },
-               */
                body: formData,
           });
 
-     /*
+     
      if (response.status === 401) {
           // Token expired or invalid
           alert('Session expired. Please login again.');
           logout();
           return;
      }
-          */
+          
 
           if (!response.ok) {
                throw new Error(`Server error: ${response.status}`);
@@ -71,7 +104,7 @@ uploadBtn.addEventListener('click', async (e) => {
           `;
 
           // Refresh history after new prediction
-          //setTimeout(loadHistory, 1000);
+          setTimeout(loadHistory, 1000);
 
           } catch (error) {
           resultDiv.innerHTML = `<p class="error">❌ ${error.message}</p>`;
@@ -80,14 +113,14 @@ uploadBtn.addEventListener('click', async (e) => {
 
      // Load prediction history
 async function loadHistory() {
-  //const token = localStorage.getItem('token');
+  const token = localStorage.getItem('token');
   const historyDiv = document.getElementById('history-list');
 
   try {
     const response = await fetch('/api/predictions?limit=10', {
-      /*headers: {
+     headers: {
         'Authorization': `Bearer ${token}`
-      }*/
+      }
     });
 
     if (!response.ok) {
@@ -132,4 +165,46 @@ async function loadHistory() {
   }
 }
 
-     // Load statistics
+// Load statistics
+async function loadStatistics() {
+  const token = localStorage.getItem('token');
+  const statsDiv = document.getElementById('statistics');
+
+  try {
+    const response = await fetch('/api/statistics', {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to load statistics');
+    }
+
+    const stats = await response.json();
+
+    statsDiv.innerHTML = `
+      <div class="stats-grid">
+        <div class="stat-item">
+          <h3>${stats.total_predictions}</h3>
+          <p>Total Predictions</p>
+        </div>
+        <div class="stat-item tumor">
+          <h3>${stats.tumor_detected}</h3>
+          <p>Tumors Detected</p>
+        </div>
+        <div class="stat-item no-tumor">
+          <h3>${stats.no_tumor_detected}</h3>
+          <p>No Tumor</p>
+        </div>
+        <div class="stat-item">
+          <h3>${(stats.average_confidence * 100).toFixed(1)}%</h3>
+          <p>Avg Confidence</p>
+        </div>
+      </div>
+    `;
+
+  } catch (error) {
+    statsDiv.innerHTML = `<p class="error">Failed to load statistics</p>`;
+  }
+}

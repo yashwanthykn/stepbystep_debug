@@ -3,11 +3,11 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.predict import router as predict_router
 
-#from later.auth import router as auth_router
+from app.api.auth import router as auth_router
 from app.database.database import Base, engine
-#from app.middleware.security_headers import SecurityHeadersMiddleware
-#from app.middleware.rate_limit import limiter, rate_limit_exceeded_handler
-#from slowapi.errors import RateLimitExceeded
+from app.middleware.security_headers import SecurityHeadersMiddleware
+from app.middleware.rate_limit import limiter, rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 from contextlib import asynccontextmanager
 import time
 # Create all database tables
@@ -21,13 +21,13 @@ app = FastAPI(
 )
 
 # Add rate limiter to app state
-#app.state.limiter = limiter
+app.state.limiter = limiter
 
 # Register rate limit exceeded handler
-#app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
+app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
 
 # Add security headers middleware
-#app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(SecurityHeadersMiddleware)
 
 # CORS middleware
 app.add_middleware(
@@ -45,6 +45,6 @@ def health_check():
 
 # Include routers
 app.include_router(predict_router, prefix='/api', tags=["Predictions"])
-#app.include_router(auth_router, prefix='/api/auth', tags=["Authentication"])
+app.include_router(auth_router, prefix='/api/auth', tags=["Authentication"])
 
 print("FastAPI app loaded correctly")
